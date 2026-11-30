@@ -1,0 +1,299 @@
+﻿"""
+Logging System — Network NOC Platform (Windows-safe)
+"""
+import json
+import logging
+import logging.handlers
+import sys
+import os
+import time
+import threading
+from pathlib import Path
+from typing import Optional, Dict, Any, List
+from datetime import datetime
+import uuid
+
+# ─── Correlation ID ────────────────────────────────────────────────────
+_correlation_id = None
+_correlation_id_lock = threading.Lock()
+
+def set_correlation_id(cid=None):
+    global _correlation_id
+    if cid is None:
+        cid = str(__import__('uuid').uuid4())
+    globals()['_correlation_id'] = cid
+    return cid
+
+def get_correlation_id():
+    return globals().get('_correlation_id')
+
+def clear_correlation_id():
+    globals()['_correlation_id'] = None
+
+# ─── Log Directory ────────────────────────────────────────────────────
+_log_dir = None
+_log_dir_lock = threading.Lock()
+
+def set_log_dir(log_dir):
+    globals()['_log_dir'] = Path(log_dir).resolve()
+
+def get_log_dir():
+    return globals().get('_log_dir')
+
+# ─── Safe Formatters ──────────────────────────────────────────────────
+class SafeFormatter(logging.Formatter):
+    """Formatter that builds message manually to avoid % formatting issues."""
+    def format(self, record):
+        correlation_id = getattr(record, 'correlation_id', '') or ''
+        timestamp = self.formatTime(record, self.datefmt)
+        return f'[{timestamp}] | {record.levelname:<8} | {correlation_id:>36} | {record.name:<30} | {record.getMessage()}'
+    
+    def formatTime(self, record, datefmt=None):
+        ct = self.converter(record.created)
+        return time.strftime(datefmt or "%Y-%m-%d %H:%M:%S", ct)
+
+class JSONFormatter(logging.Formatter):
+    def formatTime(self, record, datefmt=None):
+        return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S%z")
+    
+    def format(self, record):
+        entry = {
+            "timestamp": self.formatTime(record, "%Y-%m-%dT%H:%M:%S%z"),
+            "level": record.levelname,
+            "correlation_id": getattr(record, "correlation_id", "") or "",
+            "module": record.name,
+            "message": record.getMessage(),
+            "line": record.lineno,
+            "func": record.funcName,
+        }
+        for key, val in record.__dict__.items():
+            if key not in ("name", "msg", "args", "levelname", "levelno", "pathname",
+                          "filename", "module", "exc_info", "exc_text", "stack_info",
+                          "lineno", "funcName", "message", "asctime"):
+                try:
+                    if not isinstance(val, (bool, int, float, type(None))):
+                        val = str(val)
+                    entry[key] = val
+                except:
+                    pass
+        return json.dumps(entry, ensure_ascii=False)
+
+class CorrelationFilter(logging.Filter):
+    def filter(self, record):
+        record.correlation_id = getattr(record, 'correlation_id', '') or ''
+        return True
+
+# ─── Root Logger Setup ────────────────────────────────────────────────
+def setup_logging(log_dir=None, level=logging.INFO):
+    if log_dir:
+        from core.config import set_log_dir
+        set_log_dir(Path(log_dir).resolve())
+    
+    root_logger = logging.getLogger()
+    root_logger.setLevel(level)
+    root_logger.handlers.clear()
+    
+    class CorrelationFilter(logging.Filter):
+        def filter(self, record):
+            record.correlation_id = getattr(record, 'correlation_id', '') or ''
+            return True
+    
+    class ConsoleFormatter(logging.Formatter):
+        def format(self, record):
+            timestamp = self.formatTime(record, self.datefmt)
+            return f'[{timestamp}] | {record.levelname:<8} | {getattr(record,"correlation_id",""):>36} | {record.name:<30} | {record.getMessage()}'
+        
+        def formatTime(self, record, datefmt=None):
+            ct = self.converter(record.created)
+            return time.strftime(datefmt or "%Y-%m-%d %H:%M:%S", ct)
+    
+    console_handler = logging.StreamHandler(sys.stderr)
+    console_handler.setLevel(logging.INFO)
+    console_handler.addFilter(type('CF',(logging.Filter,),{'filter':lambda s,r:setattr(r,'correlation_id',getattr(r,'correlation_id','')or'') or True})())
+    console_handler.setFormatter(ConsoleFormatter(fmt='[%(asctime)s] | %(levelname)-8s | %(correlation_id)-36s | %(name)-30s | %(message)s', datefmt='%Y-%m-%d %H:%M:%S'))
+    console_handler.setLevel(logging.INFO)
+    
+    root_logger = logging.getLogger()
+    root_logger.setLevel(level)
+    root_logger.handlers.clear()
+    root_logger.addHandler(console_handler)
+    
+    log_dir_path = get_log_dir()
+    if log_dir_path:
+        log_dir_path.mkdir(parents=True, exist_ok=True)
+        log_file = log_dir_path / "noc.log"
+        file_handler = logging.handlers.TimedRotatingFileHandler(log_file, when="midnight", backupCount=30, encoding="utf-8")
+        file_handler.setLevel(level)
+        file_handler.addFilter(type('CF',(logging.Filter,),{'filter':lambda s,r:setattr(r,'correlation_id',getattr(r,'correlation_id','')or'') or True})())
+        file_handler.setFormatter(JSONFormatter())
+        file_handler.setLevel(level)
+        logging.getLogger().addHandler(file_handler)
+
+def get_logger(name):
+    return logging.getLogger(name)
+
+# ─── Correlation ID ────────────────────────────────────────────────────
+_correlation_id = None
+_correlation_id_lock = threading.Lock()
+
+def set_correlation_id(cid=None):
+    global _correlation_id
+    if cid is None:
+        cid = str(__import__('uuid').uuid4())
+    globals()['_correlation_id'] = cid
+    return cid
+
+def get_correlation_id():
+    return globals().get('_correlation_id')
+
+def clear_correlation_id():
+    globals()['_correlation_id'] = None
+
+# ─── Log Directory ────────────────────────────────────────────────────
+_log_dir = None
+_log_dir_lock = threading.Lock()
+
+def set_log_dir(log_dir):
+    globals()['_log_dir'] = Path(log_dir).resolve()
+
+def get_log_dir():
+    return globals().get('_log_dir')
+
+# ─── JSON Formatter ──────────────────────────────────────────────────
+class JSONFormatter(logging.Formatter):
+    def formatTime(self, record, datefmt=None):
+        return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S%z")
+    
+    def format(self, record):
+        entry = {
+            "timestamp": self.formatTime(record, "%Y-%m-%dT%H:%M:%S%z"),
+            "level": record.levelname,
+            "correlation_id": getattr(record, "correlation_id", "") or "",
+            "module": record.name,
+            "message": record.getMessage(),
+            "line": record.lineno,
+            "func": record.funcName,
+        }
+        for key, val in record.__dict__.items():
+            if key not in ("name","msg","args","levelname","levelno","pathname",
+                          "filename","module","exc_info","exc_text","stack_info",
+                          "lineno","funcName","message","asctime"):
+                try:
+                    if not isinstance(val, (bool,int,float,type(None))):
+                        val = str(val)
+                    entry[key] = val
+                except:
+                    pass
+        return json.dumps(entry, ensure_ascii=False)
+
+# ─── Correlation Filter ────────────────────────────────────────────────
+class CorrelationFilter(logging.Filter):
+    def filter(self, record):
+        record.correlation_id = getattr(record, 'correlation_id', '') or ''
+        return True
+
+# ─── Console Formatter ────────────────────────────────────────────────
+class ConsoleFormatter(logging.Formatter):
+    def format(self, record):
+        timestamp = self.formatTime(record, self.datefmt)
+        return f'[{timestamp}] | {record.levelname:<8} | {getattr(record,"correlation_id",""):>36} | {record.name:<30} | {record.getMessage()}'
+    
+    def formatTime(self, record, datefmt=None):
+        ct = self.converter(record.created)
+        return time.strftime(datefmt or "%Y-%m-%d %H:%M:%S", ct)
+
+# ─── Root Logger Setup ────────────────────────────────────────────────
+def setup_logging(log_dir=None, level=logging.INFO):
+    if log_dir:
+        from core.config import set_log_dir
+        set_log_dir(Path(log_dir).resolve())
+    
+    root_logger = logging.getLogger()
+    root_logger.setLevel(level)
+    root_logger.handlers.clear()
+    
+    class CorrelationFilter(logging.Filter):
+        def filter(self, record):
+            record.correlation_id = getattr(record, 'correlation_id', '') or ''
+            return True
+    
+    class ConsoleFormatter(logging.Formatter):
+        def format(self, record):
+            timestamp = self.formatTime(record, self.datefmt)
+            return f'[{timestamp}] | {record.levelname:<8} | {getattr(record,"correlation_id",""):>36} | {record.name:<30} | {record.getMessage()}'
+        
+        def formatTime(self, record, datefmt=None):
+            ct = self.converter(record.created)
+            return time.strftime(datefmt or "%Y-%m-%d %H:%M:%S", ct)
+    
+    console_handler = logging.StreamHandler(sys.stderr)
+    console_handler.setLevel(logging.INFO)
+    console_handler.addFilter(type('CF',(logging.Filter,),{'filter':lambda s,r:setattr(r,'correlation_id',getattr(r,'correlation_id','')or'') or True})())
+    console_handler.setFormatter(ConsoleFormatter(fmt='[%(asctime)s] | %(levelname)-8s | %(correlation_id)-36s | %(name)-30s | %(message)s', datefmt='%Y-%m-%d %H:%M:%S'))
+    console_handler.setLevel(logging.INFO)
+    
+    root_logger = logging.getLogger()
+    root_logger.setLevel(level)
+    root_logger.handlers.clear()
+    root_logger.addHandler(console_handler)
+    
+    log_dir_path = get_log_dir()
+    if log_dir_path:
+        log_dir_path.mkdir(parents=True, exist_ok=True)
+        log_file = log_dir_path / "noc.log"
+        file_handler = logging.handlers.TimedRotatingFileHandler(log_file, when="midnight", backupCount=30, encoding="utf-8")
+        file_handler.setLevel(level)
+        file_handler.addFilter(type('CF',(logging.Filter,),{'filter':lambda s,r:setattr(r,'correlation_id',getattr(r,'correlation_id','')or'') or True})())
+        file_handler.setFormatter(JSONFormatter())
+        file_handler.setLevel(level)
+        logging.getLogger().addHandler(file_handler)
+
+
+def get_logger(name):
+    return logging.getLogger(name)
+
+# ─── Correlation ID ────────────────────────────────────────────────────
+_correlation_id = None
+_correlation_id_lock = threading.Lock()
+
+def set_correlation_id(cid=None):
+    global _correlation_id
+    if cid is None:
+        cid = str(__import__('uuid').uuid4())
+    globals()['_correlation_id'] = cid
+    return cid
+
+def get_correlation_id():
+    return globals().get('_correlation_id')
+
+def clear_correlation_id():
+    globals()['_correlation_id'] = None
+
+# ─── Log Directory ────────────────────────────────────────────────────
+_log_dir = None
+_log_dir_lock = threading.Lock()
+
+def set_log_dir(log_dir):
+    globals()['_log_dir'] = Path(log_dir).resolve()
+
+def get_log_dir():
+    return globals().get('_log_dir')
+
+# ─── Imports ──────────────────────────────────────────────────────────
+import json
+import logging
+import logging.handlers
+import sys
+import os
+import time
+import threading
+from pathlib import Path
+from typing import Optional, Dict, Any, List
+from datetime import datetime
+import uuid
+
+try:
+    from core.config import get_project_root
+    print(f"[config] Project root resolved to: {get_project_root()}", file=sys.stderr)
+except:
+    print("[config] Warning: Could not auto-resolve project root.", file=sys.stderr)
