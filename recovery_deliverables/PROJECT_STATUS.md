@@ -1,6 +1,6 @@
 # Project Status — COX NOC/NMS
 
-**Last Updated:** 2026-11-29  
+**Last Updated:** 2026-11-30  
 **Current Phase:** Phase 1 — Foundation (In Progress: T1.1 & T1.2)  
 **Overall Status:** RECOVERY IN PROGRESS (Not Production-Ready)
 
@@ -11,7 +11,7 @@
 | Phase | Name | Verified Status | Notes |
 |---|---|---|---|
 | **0** | Project Audit & Baseline Preservation | **COMPLETE** | Audit completed; baseline preserved (`v0.1.0-audit-baseline`); docs reconciled. |
-| **1** | Project Foundation | **IN PROGRESS (T1.1–T1.2)** | `T1.1` (Dependencies) & `T1.2` (Portable Config) authorized; `T1.3+` (DB/Auth/API) awaiting next approval. |
+| **1** | Project Foundation | **IN PROGRESS (T1.1, T1.3 done)** | Deps fixed for Py3.13; DB layer + Alembic (13 unit tests pass, Linux/Py3.13). T1.2 portable config is UNVERIFIED (no config tests exist). `T1.4` (Auth) next. Windows NOT VERIFIED. |
 | **2** | Generic Asset Core | **PRESENT BUT DISCONNECTED** | In-memory models exist (`app/models/*`); DB persistence, Fernet crypto, and APIs missing. |
 | **3** | Communication & Monitoring Engine | **PARTIALLY IMPLEMENTED** | `PollingWorker` & `MetricStorage` disconnected; SNMP/ICMP use blocking I/O and hardcoded community. |
 | **4** | MikroTik Adapter | **BLOCKED BY HARDWARE VALIDATION** | Code drafted (`monitoring/adapters/mikrotik/*`); unwired and untested against hardware. |

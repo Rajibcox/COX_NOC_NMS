@@ -1,15 +1,13 @@
-# Next Task — Phase 1: T1.3 Database & Migrations (Awaiting Approval)
+# Next Task — Phase 1: T1.4 Authentication
 
-**Last Updated:** 2026-11-29
+**Last Updated:** 2026-11-30
 
-## Completed in Current Authorization
-- **Phase 0 (`T0.1`–`T0.4`):** Immutable baseline preserved, Git-tracked working copy initialized (`v0.1.0-audit-baseline`), control documents reconciled.
-- **Phase 1 (`T1.1`–`T1.2`):** Dependencies pinned for Python 3.13 compatibility and portable configuration loader repaired and tested.
+## Done
+- T1.1 dependencies, T1.3 database + Alembic (13 tests passing on Linux/Python 3.13; Windows NOT VERIFIED).
+- T1.2 portable config is UNVERIFIED: write `tests/test_config.py` (root detection, drive-letter independence, missing-storage behaviour) and reconcile the DB path (`database/noc.db` vs documented `data/noc.db`) before relying on it.
 
-## Immediate Next Task (Requires Owner Approval)
-- **T1.3 — Database Infrastructure & Alembic Migrations:**
-  - Create `core/database.py` (SQLAlchemy 2.x async engine with `aiosqlite`, `PRAGMA journal_mode=WAL`, `PRAGMA busy_timeout=60000`, `PRAGMA foreign_keys=ON`).
-  - Initialize Alembic (`alembic.ini`, `alembic/env.py`) using portable path resolution from `core/config.py`.
-  - Create initial schema migration for core foundation tables (`organizations`, `users`, `audit_logs`) and verify `alembic upgrade head`.
-- **T1.4 — Authentication Module:**
-  - Implement `User` model, Argon2id password hashing via `pwdlib[argon2]`, and JWT signing/verification via `PyJWT` (`HS256`).
+## Next (one task)
+- **T1.4 — Authentication:** password hashing with `pwdlib[argon2]` (Argon2id), JWT with `PyJWT`, login/logout service on top of `core/orm.py` `User`, failed-login counter and lockout, audit-log entries for login success/failure. No secrets in logs. Tests included.
+
+## After that
+- T1.5 tenant isolation + RBAC, T1.6 process lock + real `/health` (use `core.database.check_database`), T1.7 startup, T1.8 login/dashboard pages, T1.9 integration/security tests.

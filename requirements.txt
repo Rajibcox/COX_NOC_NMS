@@ -7,15 +7,17 @@ uvicorn[standard]>=0.27.0
 
 # Database
 sqlalchemy[asyncio]>=2.0.25
+aiosqlite>=0.20.0
 alembic>=1.13.0
 
 # Authentication & Security
-passlib[argon2]>=1.7.4
-python-jose[cryptography]>=3.3.0
+pwdlib[argon2]>=0.2.1      # replaces passlib (breaks on Python 3.13: removed 'crypt')
+PyJWT[crypto]>=2.8.0       # replaces python-jose (unmaintained, CVEs)
+cryptography>=42.0.0       # Fernet credential encryption
 
 # Data Validation
-pydantic[settings]>=2.5.0
 pydantic>=2.5.0
+pydantic-settings>=2.1.0
 
 # Configuration
 python-dotenv>=1.0.0
@@ -31,9 +33,6 @@ python-telegram-bot>=21.0
 
 # Excel Support
 openpyxl>=3.1.0
-
-# Async Utilities
-asyncio-mqtt>=0.16.0
 
 # Scheduling
 apscheduler>=3.10.0
