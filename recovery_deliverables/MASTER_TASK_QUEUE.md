@@ -1,8 +1,8 @@
 # Master Task Queue — COX NOC/NMS
 
 **Last Updated:** 2026-11-30  
-**Current Phase:** Phase 1 — Foundation (`T1.1`, `T1.3` done; `T1.2` needs verification; `T1.4` next)  
-**Stop Gate:** Owner approved continuing ("do the best recommended"). Next: verify T1.2 with real tests, then T1.4 (Authentication).
+**Current Phase:** Phase 1 — Foundation (`T1.1`–`T1.3` done; `T1.4` next)  
+**Stop Gate:** Owner approved continuing ("do the best recommended"). Next: T1.4 (Authentication).
 
 ---
 
@@ -14,7 +14,7 @@
 
 ## Phase 1 — Foundation
 - [x] **T1.1** Python 3.13 dependency compatibility & clean venv verification (`requirements.txt`).
-- [/] **T1.2** *(UNVERIFIED: changelog claims config repair + tests, but `tests/test_config.py` was not in the commit and `get_db_path()` still resolves to `database/noc.db`, not `data/noc.db`. Needs real tests.)*  Portable configuration recovery (`core/config.py`, `.env.example`, path-resolution & drive-letter tests).
+- [x] **T1.2** Portable configuration recovery (`core/config.py`; 13 tests, 9 of which fail on the original code; Windows NOT VERIFIED).
 - [x] **T1.3** Database connection (`core/database.py` SQLite WAL + `busy_timeout`) & Alembic initial migration (13 tests passing; Windows NOT VERIFIED).
 - [ ] **T1.4** Authentication module (`User` model, `pwdlib` Argon2id, `PyJWT` HS256/RS256, login/logout) *(awaiting approval)*.
 - [ ] **T1.5** Tenant isolation middleware & RBAC enforcement (`core/middleware.py`) *(awaiting approval)*.

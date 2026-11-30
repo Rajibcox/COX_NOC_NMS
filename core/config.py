@@ -16,6 +16,10 @@ import sys
 import pathlib
 from typing import Optional, Dict, Any, List
 
+class ProjectRootNotFound(FileNotFoundError):
+    """The configured project root is missing (e.g. external drive disconnected)."""
+
+
 # ─── Project Root Detection ───────────────────────────────────────────────
 
 def resolve_project_root() -> pathlib.Path:
@@ -30,21 +34,25 @@ def resolve_project_root() -> pathlib.Path:
     Returns:
         pathlib.Path: Absolute path to the project root.
     """
-    # Check explicit override first
+    # Check explicit override first. An explicit PROJECT_ROOT that does not exist
+    # (e.g. external SSD disconnected) must NOT silently fall back to another
+    # folder, or a fresh empty tree could be created in the wrong place.
     env_root = os.environ.get("PROJECT_ROOT")
     if env_root:
         p = pathlib.Path(env_root).resolve()
         if p.is_dir():
             return p
-        import sys as _sys
-        print(f"[config] PROJECT_ROOT env var set but directory not found: {env_root}", file=_sys.stderr)
+        raise ProjectRootNotFound(
+            f"PROJECT_ROOT is set but the directory does not exist: {env_root}. "
+            "Is the external drive connected?"
+        )
 
-    # Strategy 2: Directory of the main module/script
+    # Strategy 2: the folder that contains this package (core/config.py -> project root).
+    # Independent of the working directory and of the drive letter.
     try:
-        script_dir = pathlib.Path(__file__).resolve().parent
-        critical_dirs = {"app", "core", "database", "data", "backups", "config"}
-        if any((script_dir / d).is_dir() for d in critical_dirs):
-            return script_dir
+        pkg_root = pathlib.Path(__file__).resolve().parent.parent
+        if (pkg_root / "core" / "config.py").is_file():
+            return pkg_root
     except Exception:
         pass
 
@@ -65,6 +73,7 @@ _ResolutionAttempted: bool = False
 def set_project_root(root: pathlib.Path) -> None:
     global _PROJECT_ROOT
     _PROJECT_ROOT = root.resolve()
+    _resolved_paths.clear()  # cached paths belong to the previous root
 
 def get_project_root() -> pathlib.Path:
     global _PROJECT_ROOT, _ResolutionAttempted
@@ -142,7 +151,12 @@ def get_backups_dir() -> pathlib.Path:
     return _resolve_path("backups")
 
 def get_db_path() -> pathlib.Path:
-    return _resolve_path("database_local") / "noc.db"
+    """Database file. NOC_DB_PATH overrides; default is <project root>/data/noc.db
+    (matches .env.example, .gitignore and the deployment docs)."""
+    override = os.environ.get("NOC_DB_PATH")
+    if override:
+        return pathlib.Path(override)
+    return _resolve_path("data") / "noc.db"
 
 def get_config_dir() -> pathlib.Path:
     return _resolve_path("config")
@@ -151,10 +165,9 @@ def get_app_dir() -> pathlib.Path:
     return _resolve_path("app")
 
 def get_env_path() -> Optional[pathlib.Path]:
-    config_dir = get_config_dir()
-    p = config_dir / ".env"
-    if p.is_file():
-        return p
+    for p in (get_config_dir() / ".env", get_project_root() / ".env"):
+        if p.is_file():
+            return p
     return None
 
 # ─── Manual .env Parsing (no python-dotenv dependency) ───────────────────
@@ -172,9 +185,16 @@ def parse_env_file(path: pathlib.Path) -> Dict[str, str]:
                 key, _, value = line.partition("=")
                 key = key.strip()
                 value = value.strip()
-                if len(value) >= 2 and ((value.startswith('"') and value.endswith('"')) or 
+                if len(value) >= 2 and ((value.startswith('"') and value.endswith('"')) or
                                         (value.startswith("'") and value.endswith("'"))):
                     value = value[1:-1]
+                else:
+                    # unquoted value: drop an inline "  # comment"
+                    for marker in (" #", "\t#"):
+                        idx = value.find(marker)
+                        if idx != -1:
+                            value = value[:idx].rstrip()
+                            break
                 data[key] = value
     except Exception as e:
         import sys as _sys

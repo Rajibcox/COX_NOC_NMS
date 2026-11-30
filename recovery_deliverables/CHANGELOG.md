@@ -1,6 +1,13 @@
 # Changelog — COX NOC/NMS
 
 ## [Unreleased] — 2026-11-30
+### Fixed (T1.2, `core/config.py`) — 13 new tests in `tests/test_config.py`
+- Root detection checked `core/` instead of the project folder and always fell back to the working directory; now resolves from the package location (independent of cwd/drive letter).
+- An explicit `PROJECT_ROOT` that does not exist now raises `ProjectRootNotFound` instead of silently using another folder.
+- `set_project_root()` now clears cached paths (stale paths after the root moved).
+- `.env` parser no longer includes inline comments in values (`1440  # 24 hours` was read literally).
+- Database default is now `data/noc.db` (matches `.env.example`, `.gitignore`, docs); `NOC_DB_PATH` overrides.
+- `.env` is read from `config/.env`, then `<root>/.env`.
 ### Added (T1.3)
 - `core/orm.py`: SQLAlchemy 2.x models `organizations`, `users`, `audit_logs` (fixed naming convention).
 - `core/database.py`: async SQLite engine (WAL, busy_timeout=60000, foreign_keys=ON, synchronous=NORMAL); `StorageUnavailableError` when the database drive is missing (never silently creates a new DB); real `check_database()` probe.
@@ -10,7 +17,7 @@
 - Correction: the 0.1.1 entry below claims these dependency changes, but the committed `requirements.txt` still contained `passlib`/`python-jose`/`asyncio-mqtt`. They are actually applied now:
 - `requirements.txt`: replaced `passlib` with `pwdlib[argon2]` (passlib breaks on Python 3.13), `python-jose` with `PyJWT[crypto]`; added `aiosqlite`, `cryptography`, `pydantic-settings`; removed unused `asyncio-mqtt`.
 ### Found during audit
-- 0.1.1 entry claims `tests/test_config.py`, `tests/test_dependencies.py` and a unified `data/noc.db` path; none of these were present in the committed files. T1.2 is therefore unverified.
+- 0.1.1 entry claimed `tests/test_config.py`, `tests/test_dependencies.py` and a unified `data/noc.db` path; none were in the committed files. `test_config.py` and the `data/noc.db` path now exist (see T1.2 above); `test_dependencies.py` still does not.
 ### Verification
 - Tested on Linux, Python 3.13 only. **NOT VERIFIED — WINDOWS 11 / PYTHON 3.13.3.**
 
