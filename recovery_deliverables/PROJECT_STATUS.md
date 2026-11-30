@@ -1,7 +1,7 @@
 # Project Status — COX NOC/NMS
 
 **Last Updated:** 2026-11-30  
-**Current Phase:** Phase 1 — Foundation (In Progress: T1.1 & T1.2)  
+**Current Phase:** Phase 1 — Foundation (T1.1 and T1.3 done; T1.2 unverified; T1.4 next)  
 **Overall Status:** RECOVERY IN PROGRESS (Not Production-Ready)
 
 ---
