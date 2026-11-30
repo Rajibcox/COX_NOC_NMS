@@ -1,8 +1,8 @@
 # Master Task Queue — COX NOC/NMS
 
 **Last Updated:** 2026-11-30  
-**Current Phase:** Phase 1 — Foundation (`T1.1`–`T1.3` done; `T1.4` next)  
-**Stop Gate:** Owner approved continuing ("do the best recommended"). Next: T1.4 (Authentication).
+**Current Phase:** Phase 1 — Foundation (`T1.1`–`T1.4` done; `T1.5` next)  
+**Stop Gate:** Owner approved continuing ("do the best recommended"). Next: T1.5 (tenant isolation + RBAC).
 
 ---
 
@@ -16,7 +16,7 @@
 - [x] **T1.1** Python 3.13 dependency compatibility & clean venv verification (`requirements.txt`).
 - [x] **T1.2** Portable configuration recovery (`core/config.py`; 13 tests, 9 of which fail on the original code; Windows NOT VERIFIED).
 - [x] **T1.3** Database connection (`core/database.py` SQLite WAL + `busy_timeout`) & Alembic initial migration (13 tests passing; Windows NOT VERIFIED).
-- [ ] **T1.4** Authentication module (`User` model, `pwdlib` Argon2id, `PyJWT` HS256/RS256, login/logout) *(awaiting approval)*.
+- [x] **T1.4** Authentication: `core/auth.py`, `core/auth_api.py` (Argon2id via `pwdlib`, HS256 JWT via `PyJWT`, lockout, real logout/revocation, audit; 27 tests; mutation-checked; Windows NOT VERIFIED). Refresh-token rotation deferred.
 - [ ] **T1.5** Tenant isolation middleware & RBAC enforcement (`core/middleware.py`) *(awaiting approval)*.
 - [ ] **T1.6** Single-instance process lock & real `/health` endpoint *(awaiting approval)*.
 - [ ] **T1.7** Startup orchestration (`scripts/start_noc.py` & `main.py` lifespan) *(awaiting approval)*.

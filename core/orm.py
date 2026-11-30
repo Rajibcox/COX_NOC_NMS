@@ -82,6 +82,9 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(32), nullable=False, default="viewer")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     failed_login_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    locked_until: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     last_login_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -93,6 +96,23 @@ class User(Base):
     )
 
     __table_args__ = (Index("ix_users_organization_id", "organization_id"),)
+
+
+class RevokedToken(Base):
+    """JWT ids revoked by logout. Rows may be purged after ``expires_at``."""
+
+    __tablename__ = "revoked_tokens"
+
+    jti: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[Optional[str]] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=True
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+    __table_args__ = (Index("ix_revoked_tokens_expires_at", "expires_at"),)
 
 
 class AuditLog(Base):

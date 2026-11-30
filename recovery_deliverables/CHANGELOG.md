@@ -1,6 +1,12 @@
 # Changelog — COX NOC/NMS
 
 ## [Unreleased] — 2026-11-30
+### Added (T1.4, authentication) — 27 new tests
+- `core/auth.py`: Argon2id hashing (`pwdlib`, transparent rehash), HS256 JWT (`PyJWT`, algorithm pinned, required claims, token type check), password policy, `AuthSettings` (rejects missing/short/placeholder `JWT_SECRET_KEY`; secret never in repr/errors), lockout (5 failures -> 15 min, auto-expires), generic credential error with precise reason only in audit, timing equalisation for unknown/locked/disabled accounts, logout via `revoked_tokens`, audit rows for login success/failure/logout/user.create.
+- `core/auth_api.py`: `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, reusable `get_current_user` dependency. Client IP is the TCP peer only (X-Forwarded-For not trusted).
+- Migration `0002`: `users.locked_until`, `revoked_tokens`.
+- `.env.example`: `JWT_SECRET_KEY` (separate from other keys), `ACCESS_TOKEN_EXPIRE_MINUTES=60`.
+- Not yet done: refresh-token rotation, per-IP rate limiting, wiring into `main.py` (T1.6/T1.7).
 ### Fixed (T1.2, `core/config.py`) — 13 new tests in `tests/test_config.py`
 - Root detection checked `core/` instead of the project folder and always fell back to the working directory; now resolves from the package location (independent of cwd/drive letter).
 - An explicit `PROJECT_ROOT` that does not exist now raises `ProjectRootNotFound` instead of silently using another folder.

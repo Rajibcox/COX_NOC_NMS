@@ -60,3 +60,29 @@ def test_upgrade_is_idempotent(tmp_path, monkeypatch):
     command.upgrade(cfg, "head")
     command.upgrade(cfg, "head")
     assert EXPECTED <= _tables(db)
+
+
+def test_0002_preserves_existing_rows_and_downgrades(tmp_path, monkeypatch):
+    db = tmp_path / "noc.db"
+    cfg = _cfg(monkeypatch, db)
+    command.upgrade(cfg, "0001")
+    con = sqlite3.connect(db)
+    con.execute("INSERT INTO organizations VALUES ('o1','Org',NULL,1,'2026-01-01','2026-01-01')")
+    con.execute(
+        "INSERT INTO users (id, organization_id, username, password_hash, role, is_active,"
+        " failed_login_count, created_at, updated_at)"
+        " VALUES ('u1','o1','rajib','h','viewer',1,0,'2026-01-01','2026-01-01')"
+    )
+    con.commit()
+    con.close()
+    command.upgrade(cfg, "0002")
+    con = sqlite3.connect(db)
+    assert con.execute("SELECT username, locked_until FROM users").fetchall() == [("rajib", None)]
+    assert "revoked_tokens" in {r[0] for r in con.execute("SELECT name FROM sqlite_master")}
+    con.close()
+    command.downgrade(cfg, "0001")
+    con = sqlite3.connect(db)
+    assert con.execute("SELECT username FROM users").fetchall() == [("rajib",)]
+    cols = [r[1] for r in con.execute("PRAGMA table_info(users)")]
+    assert "locked_until" not in cols
+    con.close()
