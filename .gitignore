@@ -1,0 +1,41 @@
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+data/
+
+# Logs and backups
+logs/
+backups/
+*.log
+
+# Credentials and private keys
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Customer and operational exports
+customer_exports/
+customer_data/
+*.dump
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
